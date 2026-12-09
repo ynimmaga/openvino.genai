@@ -320,6 +320,15 @@ public:
                         }
                     }
 
+                    // ov::Tensor does not zero its memory; the GGML plugin keeps per-block bookkeeping
+                    // in the u8 key cache and needs newly allocated blocks to start from zero.
+                    if (key_precision == ov::element::u8) {
+                        const size_t tail_bytes = key_cache.get_byte_size() - key_roi_size_byte;
+                        if (tail_bytes > 0) {
+                            std::memset(key_cache_roi_end, 0, tail_bytes);
+                        }
+                    }
+
                     // set new cache tensors
                     if (m_key_cache.size() > decoder_layer_id) {
                         m_key_cache[decoder_layer_id] = key_cache;
